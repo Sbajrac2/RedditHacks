@@ -6,14 +6,24 @@ import { useGameStore } from '@/lib/baghchal';
 import { Suspense } from 'react';
 
 export function Scene() {
-  const { tigers, goats, selectPiece, selectedPieceId, placeGoat, movePiece, phase, turn } = useGameStore();
+  const { tigers, goats, selectPiece, selectedPieceId, placeGoat, movePiece, phase, turn, gameMode, playerRole } = useGameStore();
 
   const handleTileClick = (pos: { r: number; c: number }) => {
+    // If PvE, only allow player to click on their turn
+    if (gameMode === 'PVE' && turn !== playerRole) return;
+
     if (phase === 'PLACEMENT' && turn === 'GOAT') {
       placeGoat(pos);
     } else if (selectedPieceId) {
       movePiece(pos);
     }
+  };
+
+  const handlePieceClick = (id: string, type: 'TIGER' | 'GOAT') => {
+    // If PvE, only allow player to select their pieces
+    if (gameMode === 'PVE' && type !== playerRole) return;
+    
+    selectPiece(id);
   };
 
   return (
@@ -50,7 +60,7 @@ export function Scene() {
               type="TIGER"
               position={tiger.position}
               isSelected={selectedPieceId === tiger.id}
-              onClick={() => selectPiece(tiger.id)}
+              onClick={() => handlePieceClick(tiger.id, 'TIGER')}
             />
           ))}
           
@@ -60,7 +70,7 @@ export function Scene() {
               type="GOAT"
               position={goat.position}
               isSelected={selectedPieceId === goat.id}
-              onClick={() => selectPiece(goat.id)}
+              onClick={() => handlePieceClick(goat.id, 'GOAT')}
             />
           ))}
         </group>

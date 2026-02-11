@@ -2,7 +2,7 @@ import { useGameStore } from '@/lib/baghchal';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, RefreshCw, ChevronRight, Skull } from 'lucide-react';
+import { Trophy, RefreshCw, Skull, User, Monitor } from 'lucide-react';
 
 export function GameUI() {
   const { 
@@ -11,7 +11,10 @@ export function GameUI() {
     goatsPlaced, 
     goatsCaptured, 
     winner, 
-    resetGame 
+    resetGame,
+    gameMode,
+    setGameMode,
+    playerRole
   } = useGameStore();
 
   return (
@@ -19,28 +22,56 @@ export function GameUI() {
       
       {/* Header Stats */}
       <div className="flex justify-between items-start pointer-events-auto">
-        <Card className="bg-background/80 backdrop-blur-md border-primary/20 p-4 shadow-xl">
-          <div className="flex items-center gap-4">
-            <div className="text-center">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider font-bold">Goats Placed</p>
-              <div className="text-2xl font-display text-primary">{goatsPlaced}/20</div>
-            </div>
-            <div className="w-px h-8 bg-border" />
-            <div className="text-center">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider font-bold">Goats Lost</p>
-              <div className="text-2xl font-display text-destructive flex items-center gap-1">
-                {goatsCaptured} <Skull className="w-4 h-4" />
+        <div className="flex flex-col gap-2">
+          <Card className="bg-background/80 backdrop-blur-md border-primary/20 p-4 shadow-xl">
+            <div className="flex items-center gap-4">
+              <div className="text-center">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-bold">Goats Placed</p>
+                <div className="text-2xl font-display text-primary">{goatsPlaced}/20</div>
+              </div>
+              <div className="w-px h-8 bg-border" />
+              <div className="text-center">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-bold">Goats Lost</p>
+                <div className="text-2xl font-display text-destructive flex items-center gap-1">
+                  {goatsCaptured} <Skull className="w-4 h-4" />
+                </div>
               </div>
             </div>
+          </Card>
+          
+          <div className="flex gap-2">
+            <Button
+              variant={gameMode === 'PVP' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setGameMode('PVP')}
+              className="bg-background/80 backdrop-blur-md"
+            >
+              <User className="w-4 h-4 mr-2" /> 2 Players
+            </Button>
+            <Button
+              variant={gameMode === 'PVE' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setGameMode('PVE')}
+              className="bg-background/80 backdrop-blur-md"
+            >
+              <Monitor className="w-4 h-4 mr-2" /> vs Computer
+            </Button>
           </div>
-        </Card>
+        </div>
 
         <Card className="bg-background/80 backdrop-blur-md border-primary/20 p-4 shadow-xl">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-muted-foreground">TURN:</span>
-            <span className={`text-lg font-bold ${turn === 'TIGER' ? 'text-orange-600' : 'text-slate-600'}`}>
-              {turn}
-            </span>
+          <div className="flex flex-col items-end gap-1">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold text-muted-foreground">TURN:</span>
+              <span className={`text-lg font-bold ${turn === 'TIGER' ? 'text-orange-600' : 'text-slate-600'}`}>
+                {turn}
+              </span>
+            </div>
+            {gameMode === 'PVE' && (
+              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">
+                You are playing as {playerRole}S
+              </span>
+            )}
           </div>
         </Card>
       </div>

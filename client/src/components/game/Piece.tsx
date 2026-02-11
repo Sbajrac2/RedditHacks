@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Mesh } from 'three';
-import { Text } from '@react-three/drei';
+import { Group } from 'three';
+import { Float } from '@react-three/drei';
+import * as THREE from 'three';
 
 interface PieceProps {
   type: 'TIGER' | 'GOAT';
@@ -11,63 +12,95 @@ interface PieceProps {
 }
 
 export function Piece({ type, position, isSelected, onClick }: PieceProps) {
-  const meshRef = useRef<Mesh>(null);
+  const groupRef = useRef<Group>(null);
   
-  // Animate position smoothly
+  // Convert grid position (0-4) to 3D coords (-2 to 2)
   const targetX = position.c - 2;
   const targetZ = position.r - 2;
-  
+
   useFrame((state, delta) => {
-    if (meshRef.current) {
-      // Lerp position
-      meshRef.current.position.x += (targetX - meshRef.current.position.x) * 10 * delta;
-      meshRef.current.position.z += (targetZ - meshRef.current.position.z) * 10 * delta;
+    if (groupRef.current) {
+      // Smoothly move to target position
+      groupRef.current.position.x += (targetX - groupRef.current.position.x) * 10 * delta;
+      groupRef.current.position.z += (targetZ - groupRef.current.position.z) * 10 * delta;
       
-      // Hover animation if selected
-      const hoverY = isSelected ? 0.5 + Math.sin(state.clock.elapsedTime * 5) * 0.1 : 0.25;
-      meshRef.current.position.y += (hoverY - meshRef.current.position.y) * 10 * delta;
+      // Lift slightly when selected
+      const targetY = isSelected ? 0.4 : 0.2;
+      groupRef.current.position.y += (targetY - groupRef.current.position.y) * 10 * delta;
     }
   });
 
-  const color = type === 'TIGER' ? '#ea580c' : '#f3f4f6'; // Orange-600 vs Gray-100
-  const emissive = isSelected ? '#ffffff' : '#000000';
-
   return (
-    <group>
-      <mesh
-        ref={meshRef}
-        position={[targetX, 10, targetZ]} // Start high (will drop due to lerp)
+    <Float speed={isSelected ? 4 : 0} rotationIntensity={isSelected ? 0.5 : 0} floatIntensity={isSelected ? 0.5 : 0}>
+      <group 
+        ref={groupRef} 
+        position={[targetX, 0.2, targetZ]} 
         onClick={(e) => {
           e.stopPropagation();
           onClick();
         }}
-        castShadow
-        receiveShadow
       >
         {type === 'TIGER' ? (
-          // Tiger Geometry (Cone/Pyramid)
-          <coneGeometry args={[0.3, 0.8, 4]} />
+          // Stylized Tiger
+          <group>
+            {/* Body */}
+            <mesh castShadow receiveShadow>
+              <boxGeometry args={[0.5, 0.4, 0.7]} />
+              <meshStandardMaterial color="#ea580c" />
+            </mesh>
+            {/* Head */}
+            <mesh position={[0, 0.2, 0.3]} castShadow>
+              <boxGeometry args={[0.4, 0.35, 0.3]} />
+              <meshStandardMaterial color="#ea580c" />
+            </mesh>
+            {/* Ears */}
+            <mesh position={[0.15, 0.4, 0.3]} castShadow>
+              <coneGeometry args={[0.08, 0.15, 4]} />
+              <meshStandardMaterial color="#c2410c" />
+            </mesh>
+            <mesh position={[-0.15, 0.4, 0.3]} castShadow>
+              <coneGeometry args={[0.08, 0.15, 4]} />
+              <meshStandardMaterial color="#c2410c" />
+            </mesh>
+            {/* Tail */}
+            <mesh position={[0, 0.1, -0.4]} rotation={[Math.PI / 4, 0, 0]}>
+              <cylinderGeometry args={[0.03, 0.03, 0.4]} />
+              <meshStandardMaterial color="#c2410c" />
+            </mesh>
+          </group>
         ) : (
-          // Goat Geometry (Sphere)
-          <sphereGeometry args={[0.25, 32, 32]} />
+          // Stylized Goat
+          <group>
+            {/* Body */}
+            <mesh castShadow receiveShadow>
+              <sphereGeometry args={[0.25, 16, 16]} />
+              <meshStandardMaterial color="#f3f4f6" />
+            </mesh>
+            {/* Head */}
+            <mesh position={[0, 0.2, 0.15]} castShadow>
+              <sphereGeometry args={[0.15, 12, 12]} />
+              <meshStandardMaterial color="#f3f4f6" />
+            </mesh>
+            {/* Horns */}
+            <mesh position={[0.08, 0.35, 0.1]} rotation={[0, 0, 0.3]} castShadow>
+              <torusGeometry args={[0.06, 0.02, 8, 16, Math.PI / 2]} />
+              <meshStandardMaterial color="#9ca3af" />
+            </mesh>
+            <mesh position={[-0.08, 0.35, 0.1]} rotation={[0, 0, -0.3]} castShadow>
+              <torusGeometry args={[0.06, 0.02, 8, 16, Math.PI / 2]} />
+              <meshStandardMaterial color="#9ca3af" />
+            </mesh>
+          </group>
         )}
-        <meshStandardMaterial 
-          color={color} 
-          emissive={emissive}
-          emissiveIntensity={0.5}
-          roughness={0.3}
-          metalness={0.2}
-        />
-      </mesh>
-      
-      {/* Shadow Blob */}
-      <mesh 
-        position={[targetX, 0.01, targetZ]} 
-        rotation={[-Math.PI / 2, 0, 0]}
-      >
-        <circleGeometry args={[0.3, 32]} />
-        <meshBasicMaterial color="#000000" transparent opacity={0.2} />
-      </mesh>
-    </group>
+
+        {/* Selection Ring */}
+        {isSelected && (
+          <mesh position={[0, -0.15, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.45, 0.5, 32]} />
+            <meshBasicMaterial color="#3b82f6" transparent opacity={0.8} />
+          </mesh>
+        )}
+      </group>
+    </Float>
   );
 }
