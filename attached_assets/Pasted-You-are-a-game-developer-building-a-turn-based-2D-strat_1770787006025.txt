@@ -1,0 +1,105 @@
+You are a game developer building a turn-based 2D strategy board game based on the traditional Nepali game Bagh-Chal (Tigers and Goats).
+The game is intended for Snapchat Lens Studio, using JavaScript / TypeScript, but should be written in clean, modular code that can later be adapted to Lens Studio scripting.
+
+Game Overview
+
+Board: 5×5 grid with intersecting diagonal lines
+
+Players:
+
+4 Tigers (start at the four corners)
+
+20 Goats (start off-board)
+
+Modes:
+
+Player vs Player (pass-and-play)
+
+Player vs Computer (basic AI)
+
+Turn-based gameplay
+
+Gameplay Rules
+Setup
+
+Tigers start at positions: (0,0), (0,4), (4,0), (4,4)
+
+Goats start off the board
+
+Player chooses at the start whether they play as Tigers or Goats
+
+Phase 1: Goat Placement
+
+Goat player places one goat per turn on an empty intersection
+
+After each goat placement, the Tiger player makes one move
+
+Phase 2: Goat Movement
+
+Begins after all 20 goats are placed
+
+Goats move one step to adjacent intersections
+
+Goats cannot jump or capture
+
+Tiger Rules
+
+Tigers move one step to adjacent intersections
+
+Tigers can capture goats by jumping over them into an empty space
+
+Captured goats are removed from the board
+
+Winning Conditions
+
+Tigers win if they capture 5 goats
+
+Goats win if all 4 tigers are blocked and have no legal moves
+
+UI & Interaction Requirements
+
+2D top-down board
+
+Tap-to-select and tap-to-move
+
+Highlight valid moves and captures
+
+Turn indicator (Tiger’s Turn / Goat’s Turn)
+
+Start screen with role selection
+
+Restart button after game ends
+
+Simple sound effects for moves and captures
+
+Camera-off gameplay (no AR)
+
+Snapchat-Specific Constraints
+
+Optimized for mobile performance
+
+Clean, readable code
+
+Game state managed centrally
+
+Code should be structured so it can be pasted into Lens Studio scripts
+
+What to Generate
+
+Please provide:
+
+Core game state structure (board, pieces, turn, phase)
+
+Move validation logic for goats and tigers
+
+Capture logic for tiger jumps
+
+Turn-switching system
+
+Win condition checks
+
+Simple AI logic for the computer player
+
+Clear comments explaining how each part works
+
+Keep the implementation modular and easy to extend with UI hooks later.
