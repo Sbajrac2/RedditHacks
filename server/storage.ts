@@ -1,38 +1,35 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import { games, type CreateGameRequest, type SaveGameRequest } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  createGame(game: CreateGameRequest): Promise<any>;
+  saveGame(id: number, game: SaveGameRequest): Promise<any>;
+  getGames(): Promise<any[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async createGame(game: CreateGameRequest): Promise<any> {
+    const [newGame] = await db.insert(games).values(game).returning();
+    return newGame;
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async saveGame(id: number, update: SaveGameRequest): Promise<any> {
+    const [saved] = await db.update(games)
+      .set({ 
+        winner: update.winner,
+        moves: update.moves,
+        history: update.history,
+        status: 'completed'
+      })
+      .where(eq(games.id, id))
+      .returning();
+    return saved;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async getGames(): Promise<any[]> {
+    return await db.select().from(games).orderBy(games.createdAt);
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
