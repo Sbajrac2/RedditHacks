@@ -26,58 +26,40 @@ export interface GameStore {
   selectedPieceId: string | null;
   validMoves: Position[];
   moveHistory: any[];
+  gameMode: 'PVP' | 'PVE';
+  playerRole: PlayerRole;
   
   // Actions
+  setGameMode: (mode: 'PVP' | 'PVE', role?: PlayerRole) => void;
   selectPiece: (id: string | null) => void;
   placeGoat: (pos: Position) => void;
   movePiece: (to: Position) => void;
   resetGame: () => void;
+  checkWinCondition: () => void;
+  makeAIMove: () => void;
 }
-
-// Helper: Check if two positions are connected
-// In BaghChal, orthogonal moves are always valid.
-// Diagonal moves are valid if (r+c) is even (checkerboard pattern).
-function areConnected(p1: Position, p2: Position): boolean {
-  const dr = Math.abs(p1.r - p2.r);
-  const dc = Math.abs(p1.c - p2.c);
-  
-  // Must be adjacent
-  if (dr > 1 || dc > 1) return false;
-  if (dr === 0 && dc === 0) return false;
-  
-  // Orthogonal is always valid
-  if (dr === 0 || dc === 0) return true;
-  
-  // Diagonal: valid if both squares allow diagonal moves.
-  // Standard board: Diagonals exist on squares where (r+c) is even? 
-  // No, actually a simpler rule for standard board:
-  // Points with even sum of coords (0,0), (0,2), (1,1) etc. have diagonals.
-  // Points with odd sum (0,1), (1,0) etc. do NOT have diagonals.
-  const isEvenSum = (p1.r + p1.c) % 2 === 0;
-  return isEvenSum; 
-}
-
-// Initial State
-const INITIAL_TIGERS: Piece[] = [
-  { id: 't1', type: 'TIGER', position: { r: 0, c: 0 } },
-  { id: 't2', type: 'TIGER', position: { r: 0, c: 4 } },
-  { id: 't3', type: 'TIGER', position: { r: 4, c: 0 } },
-  { id: 't4', type: 'TIGER', position: { r: 4, c: 4 } },
-];
 
 export const useGameStore = create<GameStore>((set, get) => ({
   tigers: [...INITIAL_TIGERS],
   goats: [],
   goatsPlaced: 0,
   goatsCaptured: 0,
-  turn: 'GOAT', // Goat starts placing
+  turn: 'GOAT',
   phase: 'PLACEMENT',
   winner: null,
   selectedPieceId: null,
   validMoves: [],
   moveHistory: [],
+  gameMode: 'PVP',
+  playerRole: 'GOAT',
+
+  setGameMode: (mode, role = 'GOAT') => {
+    set({ gameMode: mode, playerRole: role });
+    get().resetGame();
+  },
 
   resetGame: () => {
+    const { gameMode, playerRole } = get();
     set({
       tigers: [...INITIAL_TIGERS],
       goats: [],
@@ -90,6 +72,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
       validMoves: [],
       moveHistory: [],
     });
+    
+    // If AI is GOAT, it should move first? 
+    // In Bagh-Chal, Goats always start.
+    if (gameMode === 'PVE' && playerRole === 'TIGER') {
+      setTimeout(() => get().makeAIMove(), 500);
+    }
   },
 
   selectPiece: (id) => {
@@ -192,10 +180,16 @@ export const useGameStore = create<GameStore>((set, get) => ({
     });
     
     get().checkWinCondition();
+
+    // Trigger AI if needed
+    const { gameMode, playerRole, winner } = get();
+    if (!winner && gameMode === 'PVE' && playerRole === 'GOAT') {
+      setTimeout(() => get().makeAIMove(), 500);
+    }
   },
 
   movePiece: (to) => {
-    const { selectedPieceId, tigers, goats, turn, validMoves } = get();
+    const { selectedPieceId, tigers, goats, turn, validMoves, gameMode, playerRole } = get();
     if (!selectedPieceId) return;
 
     // Verify move is valid
@@ -235,17 +229,24 @@ export const useGameStore = create<GameStore>((set, get) => ({
       });
 
     } else {
+      const goat = goats.find(g => g.id === selectedPieceId)!;
       const newGoats = goats.map(g => g.id === selectedPieceId ? { ...g, position: to } : g);
       set({
         goats: newGoats,
         turn: 'TIGER',
         selectedPieceId: null,
         validMoves: [],
-        moveHistory: [...get().moveHistory, { type: 'MOVE', from: goats.find(g=>g.id===selectedPieceId)?.position, to }]
+        moveHistory: [...get().moveHistory, { type: 'MOVE', from: goat.position, to }]
       });
     }
 
     get().checkWinCondition();
+
+    // Trigger AI if needed
+    const { winner: finalWinner, turn: nextTurn } = get();
+    if (!finalWinner && gameMode === 'PVE' && nextTurn !== playerRole) {
+      setTimeout(() => get().makeAIMove(), 500);
+    }
   },
   
   checkWinCondition: () => {
